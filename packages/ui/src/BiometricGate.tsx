@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AppState, Image, Platform, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Button } from './components';
-import { colors, font, space } from './theme';
+import { colors, fonts, font, space } from './theme';
 
 /**
  * Locks the app behind fingerprint / face / device PIN.
@@ -97,6 +97,6 @@ export function BiometricGate({
 const s = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', padding: space.xxl },
   logo: { width: 96, height: 96, marginBottom: space.xl, borderRadius: 20 },
-  title: { color: colors.white, fontSize: font.xl, fontWeight: '800', marginBottom: space.sm },
-  body: { color: '#D7EBE3', fontSize: font.md, textAlign: 'center', marginBottom: space.xl, lineHeight: 22 },
+  title: { color: colors.white, fontSize: font.xl, fontFamily: fonts.display, marginBottom: space.sm },
+  body: { color: '#D7EBE3', fontSize: font.md, fontFamily: fonts.regular, textAlign: 'center', marginBottom: space.xl, lineHeight: 22 },
 });

@@ -3,11 +3,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { formatDate, formatDateTime, formatKobo, titleize } from '@mealdirect/core';
 import type { Rider } from '@mealdirect/core/admin';
-import { Badge, Button, ButtonRow, Card, KV, Muted, Row, Section, colors, useAction, usePrompt } from '@mealdirect/ui';
+import { Badge, Button, ButtonRow, Card, KV, Muted, Row, Section, useAction, usePrompt, fonts, useTheme } from '@mealdirect/ui';
 import { useAdmin, useAdminApi } from '@/lib/admin';
 import { Detail } from '@/components/Detail';
 
 export default function RiderDetail() {
+  const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useAdminApi();
   const router = useRouter();
@@ -26,7 +27,7 @@ export default function RiderDetail() {
       {(r) => (
         <>
           <Card>
-            <Text style={{ fontSize: 22, fontWeight: '800', color: colors.ink }}>{r.displayName}</Text>
+            <Text style={{ fontSize: 22, fontFamily: fonts.display, color: c.ink }}>{r.displayName}</Text>
             <Muted style={{ marginBottom: 8 }}>{r.campusId ? campusName(r.campusId) : 'Not onboarded'}</Muted>
             <ButtonRow>
               <Badge status={r.status} />

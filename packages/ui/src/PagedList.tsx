@@ -2,7 +2,8 @@ import { type ReactElement } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query';
 import { Empty, ErrorView, Loading } from './components';
-import { colors, space } from './theme';
+import { space } from './theme';
+import { useTheme } from './ThemeProvider';
 
 export type Page<T> = { data: T[]; pagination?: { hasMore?: boolean; nextCursor?: string } };
 
@@ -27,6 +28,7 @@ export function PagedList<T>({
   emptyText?: string;
   enabled?: boolean;
 }) {
+  const { c } = useTheme();
   const q = useInfiniteQuery({
     queryKey,
     enabled,
@@ -38,7 +40,7 @@ export function PagedList<T>({
 
   return (
     <FlatList
-      style={{ flex: 1, backgroundColor: colors.canvas }}
+      style={{ flex: 1, backgroundColor: c.canvas }}
       data={items}
       keyExtractor={keyExtractor}
       renderItem={({ item }) => renderItem(item)}
@@ -49,7 +51,7 @@ export function PagedList<T>({
       ListFooterComponent={
         q.isFetchingNextPage ? (
           <View style={{ padding: space.lg }}>
-            <ActivityIndicator color={colors.primary} />
+            <ActivityIndicator color={c.primaryText} />
           </View>
         ) : undefined
       }
@@ -61,8 +63,9 @@ export function PagedList<T>({
         <RefreshControl
           refreshing={q.isRefetching && !q.isFetchingNextPage}
           onRefresh={() => void q.refetch()}
-          colors={[colors.primary]}
-          tintColor={colors.primary}
+          colors={[c.primary]}
+          tintColor={c.primaryText}
+          progressBackgroundColor={c.surface}
         />
       }
       keyboardShouldPersistTaps="handled"

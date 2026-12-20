@@ -3,11 +3,12 @@ import { useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { formatDateTime, formatKobo } from '@mealdirect/core';
 import type { Vendor } from '@mealdirect/core/admin';
-import { Badge, Button, ButtonRow, Card, KV, Muted, Section, colors, useAction, usePrompt } from '@mealdirect/ui';
+import { Badge, Button, ButtonRow, Card, KV, Muted, Section, useAction, usePrompt, fonts, useTheme } from '@mealdirect/ui';
 import { useAdmin, useAdminApi } from '@/lib/admin';
 import { Detail } from '@/components/Detail';
 
 export default function VendorDetail() {
+  const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useAdminApi();
   const { can, campusName } = useAdmin();
@@ -32,7 +33,7 @@ export default function VendorDetail() {
         return (
           <>
             <Card>
-              <Text style={{ fontSize: 22, fontWeight: '800', color: colors.ink }}>{v.displayName}</Text>
+              <Text style={{ fontSize: 22, fontFamily: fonts.display, color: c.ink }}>{v.displayName}</Text>
               <Muted style={{ marginBottom: 8 }}>{v.legalName}</Muted>
               <ButtonRow>
                 <Badge status={v.status} />
@@ -93,11 +94,11 @@ export default function VendorDetail() {
                       label={`${m.name}${m.categoryName ? ` · ${m.categoryName}` : ''}`}
                       value={
                         <ButtonRow>
-                          <Text style={{ fontWeight: '700', color: colors.ink }}>{formatKobo(m.priceKobo)}</Text>
+                          <Text style={{ fontFamily: fonts.bold, color: c.ink }}>{formatKobo(m.priceKobo)}</Text>
                           {can('vendor.approve') ? (
                             <Text
                               onPress={() => toggleItem.run({ itemId: m.id, active: m.active })}
-                              style={{ color: m.active ? colors.success : colors.danger, fontWeight: '700' }}
+                              style={{ color: m.active ? c.success : c.danger, fontFamily: fonts.bold }}
                             >
                               {m.active ? 'On' : 'Off'}
                             </Text>

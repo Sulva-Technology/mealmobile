@@ -2,11 +2,12 @@ import { Text } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { formatDateTime, formatKobo, nairaToKobo, koboToNaira } from '@mealdirect/core';
 import type { RefundDetail } from '@mealdirect/core/admin';
-import { Badge, Button, ButtonRow, Card, KV, Muted, Section, colors, useAction, usePrompt } from '@mealdirect/ui';
+import { Badge, Button, ButtonRow, Card, KV, Muted, Section, useAction, usePrompt, fonts, useTheme } from '@mealdirect/ui';
 import { useAdmin, useAdminApi } from '@/lib/admin';
 import { Detail } from '@/components/Detail';
 
 export default function RefundDetailScreen() {
+  const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useAdminApi();
   const router = useRouter();
@@ -26,13 +27,13 @@ export default function RefundDetailScreen() {
       {(r) => (
         <>
           <Card>
-            <Text style={{ fontSize: 26, fontWeight: '800', color: colors.ink }}>{formatKobo(r.amountKobo)}</Text>
+            <Text style={{ fontSize: 26, fontFamily: fonts.display, color: c.ink }}>{formatKobo(r.amountKobo)}</Text>
             <Muted style={{ marginBottom: 8 }}>{r.customerName ?? r.customerEmail ?? 'Unknown customer'} · {r.vendorDisplayName}</Muted>
             <Badge status={r.status} />
           </Card>
           {r.settlementImpact?.affected ? (
             <Card style={{ backgroundColor: '#FCF0DD' }}>
-              <Text style={{ color: colors.warning, fontWeight: '700' }}>Settlement impact</Text>
+              <Text style={{ color: c.warning, fontFamily: fonts.bold }}>Settlement impact</Text>
               <Muted>{r.settlementImpact.warning ?? 'This refund affects a settlement.'}</Muted>
             </Card>
           ) : null}

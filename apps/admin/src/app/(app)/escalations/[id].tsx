@@ -2,11 +2,12 @@ import { Text } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { formatDateTime, shortId, titleize } from '@mealdirect/core';
 import type { Escalation } from '@mealdirect/core/admin';
-import { Badge, Button, ButtonRow, Card, KV, Section, colors, useAction, usePrompt } from '@mealdirect/ui';
+import { Badge, Button, ButtonRow, Card, KV, Section, useAction, usePrompt, fonts, useTheme } from '@mealdirect/ui';
 import { useAdmin, useAdminApi } from '@/lib/admin';
 import { Detail } from '@/components/Detail';
 
 export default function EscalationDetail() {
+  const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useAdminApi();
   const router = useRouter();
@@ -29,9 +30,9 @@ export default function EscalationDetail() {
         return (
           <>
             <Card>
-              <Text style={{ fontSize: 20, fontWeight: '800', color: colors.ink, marginBottom: 6 }}>{titleize(e.category)}</Text>
+              <Text style={{ fontSize: 20, fontFamily: fonts.display, color: c.ink, marginBottom: 6 }}>{titleize(e.category)}</Text>
               <Badge status={e.status} />
-              <Text style={{ fontSize: 15, color: colors.ink, marginTop: 12, lineHeight: 22 }} selectable>
+              <Text style={{ fontSize: 15, color: c.ink, marginTop: 12, lineHeight: 22 }} selectable>
                 {e.description}
               </Text>
             </Card>

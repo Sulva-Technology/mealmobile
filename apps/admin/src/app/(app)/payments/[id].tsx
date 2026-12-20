@@ -2,11 +2,12 @@ import { Text } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { formatDateTime, formatKobo, titleize } from '@mealdirect/core';
 import type { PaymentDetail } from '@mealdirect/core/admin';
-import { Badge, Button, ButtonRow, Card, KV, Muted, Section, colors, useAction, usePrompt } from '@mealdirect/ui';
+import { Badge, Button, ButtonRow, Card, KV, Muted, Section, useAction, usePrompt, fonts, useTheme } from '@mealdirect/ui';
 import { useAdmin, useAdminApi } from '@/lib/admin';
 import { Detail } from '@/components/Detail';
 
 export default function PaymentDetailScreen() {
+  const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useAdminApi();
   const router = useRouter();
@@ -40,7 +41,7 @@ export default function PaymentDetailScreen() {
       {(p) => (
         <>
           <Card>
-            <Text style={{ fontSize: 26, fontWeight: '800', color: colors.ink }}>{formatKobo(p.amountPaidKobo || p.amountExpectedKobo)}</Text>
+            <Text style={{ fontSize: 26, fontFamily: fonts.display, color: c.ink }}>{formatKobo(p.amountPaidKobo || p.amountExpectedKobo)}</Text>
             <Muted style={{ marginBottom: 8 }}>{p.customerName ?? p.customerEmail ?? 'Unknown customer'} · {p.vendorDisplayName}</Muted>
             <ButtonRow>
               <Badge status={p.paymentStatus} />
@@ -50,7 +51,7 @@ export default function PaymentDetailScreen() {
           </Card>
           {p.amountExpectedKobo !== p.amountPaidKobo && p.amountPaidKobo > 0 ? (
             <Card style={{ backgroundColor: '#FBE7E5' }}>
-              <Text style={{ color: colors.danger, fontWeight: '700' }}>Amount mismatch</Text>
+              <Text style={{ color: c.danger, fontFamily: fonts.bold }}>Amount mismatch</Text>
               <Muted>Expected {formatKobo(p.amountExpectedKobo)}, received {formatKobo(p.amountPaidKobo)}.</Muted>
             </Card>
           ) : null}

@@ -51,7 +51,9 @@
           "faceIDPermission": "Unlock MD Admin with Face ID."
         }
       ],
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "expo-font",
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": false

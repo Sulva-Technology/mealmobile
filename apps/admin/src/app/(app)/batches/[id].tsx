@@ -4,13 +4,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { formatDate, formatKobo, formatTime, shortId, titleize } from '@mealdirect/core';
 import type { Batch, RiderListItem } from '@mealdirect/core/admin';
-import {
-  Badge, Button, ButtonRow, Card, Empty, KV, Loading, Muted, Row, Section, colors, font, radius, space, useAction, usePrompt,
-} from '@mealdirect/ui';
+import { Badge, Button, ButtonRow, Card, Empty, KV, Loading, Muted, Row, Section, font, radius, space, useAction, usePrompt, fonts, makeStyles, useTheme } from '@mealdirect/ui';
 import { useAdmin, useAdminApi } from '@/lib/admin';
 import { Detail } from '@/components/Detail';
 
 export default function BatchDetail() {
+  const { c } = useTheme();
+  const s = useSStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useAdminApi();
   const router = useRouter();
@@ -39,7 +39,7 @@ export default function BatchDetail() {
       {(b) => (
         <>
           <Card>
-            <Text style={{ fontSize: 22, fontWeight: '800', color: colors.ink }}>Batch {b.batchNumber}</Text>
+            <Text style={{ fontSize: 22, fontFamily: fonts.display, color: c.ink }}>Batch {b.batchNumber}</Text>
             <Muted style={{ marginBottom: 8 }}>{b.vendorDisplayName}</Muted>
             <ButtonRow>
               <Badge status={b.status} />
@@ -139,7 +139,7 @@ export default function BatchDetail() {
                   value={draft}
                   onChangeText={setDraft}
                   placeholder="Message rider, vendor and customers…"
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={c.muted}
                   style={s.input}
                   multiline
                 />
@@ -180,6 +180,8 @@ function RiderPicker({
   onClose: () => void;
   onPick: (r: RiderListItem) => void;
 }) {
+  const { c } = useTheme();
+  const s = useSStyles();
   const api = useAdminApi();
   const q = useQuery({
     queryKey: ['riders', 'verified', campusId],
@@ -194,7 +196,7 @@ function RiderPicker({
           <View style={s.sheetHead}>
             <Text style={s.sheetTitle}>Choose a verified rider</Text>
             <Pressable onPress={onClose} hitSlop={12}>
-              <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.md }}>Close</Text>
+              <Text style={{ color: c.primaryText, fontFamily: fonts.bold, fontSize: font.md }}>Close</Text>
             </Pressable>
           </View>
           {q.isLoading ? (
@@ -220,27 +222,27 @@ function RiderPicker({
   );
 }
 
-const s = StyleSheet.create({
+const useSStyles = makeStyles((c) => ({
   msg: { padding: space.md, borderRadius: radius.md, marginBottom: space.sm, maxWidth: '90%' },
-  mine: { backgroundColor: colors.primarySoft, alignSelf: 'flex-end' },
-  theirs: { backgroundColor: colors.canvas, alignSelf: 'flex-start' },
-  msgMeta: { fontSize: font.xs, color: colors.muted, marginBottom: 2 },
-  msgBody: { fontSize: font.md, color: colors.ink },
+  mine: { backgroundColor: c.primarySoft, alignSelf: 'flex-end' },
+  theirs: { backgroundColor: c.canvas, alignSelf: 'flex-start' },
+  msgMeta: { fontSize: font.xs, color: c.muted, marginBottom: 2 },
+  msgBody: { fontSize: font.md, color: c.ink },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, marginTop: space.md },
   input: {
     flex: 1,
     minHeight: 46,
     maxHeight: 120,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: 10,
     fontSize: font.md,
-    color: colors.ink,
+    color: c.ink,
   },
   backdrop: { flex: 1, backgroundColor: 'rgba(16,35,28,0.45)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '80%', minHeight: '50%' },
-  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  sheetTitle: { fontSize: font.lg, fontWeight: '800', color: colors.ink },
-});
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '80%', minHeight: '50%' },
+  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
+  sheetTitle: { fontSize: font.lg, fontFamily: fonts.display, color: c.ink },
+}));

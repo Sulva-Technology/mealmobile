@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Text, TextInput, View } from 'react-native';
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { ApiError } from '@mealdirect/core';
 import { Button } from './components';
-import { colors, font, radius, space } from './theme';
+import { fonts, font, radius, space } from './theme';
+import { makeStyles, useTheme } from './ThemeProvider';
 
 // ---- Toast ------------------------------------------------------------------
 
@@ -12,6 +13,8 @@ type ToastState = { id: number; kind: ToastKind; text: string } | null;
 const ToastCtx = createContext<{ show: (kind: ToastKind, text: string) => void } | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const t = useT();
+  const { c } = useTheme();
   const [toast, setToast] = useState<ToastState>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const show = useCallback((kind: ToastKind, text: string) => {
@@ -26,7 +29,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={{ show }}>
       {children}
       {toast ? (
-        <View pointerEvents="none" style={[t.toast, { backgroundColor: toast.kind === 'success' ? colors.primaryStrong : colors.danger }]}>
+        <View pointerEvents="none" style={[t.toast, { backgroundColor: toast.kind === 'success' ? c.primaryStrong : c.danger }]}>
           <Text style={t.toastText}>{toast.text}</Text>
         </View>
       ) : null}
@@ -109,6 +112,8 @@ const PromptCtx = createContext<((req: PromptRequest) => void) | null>(null);
 
 /** Cross-platform replacement for Alert.prompt (which is iOS-only). */
 export function PromptProvider({ children }: { children: ReactNode }) {
+  const t = useT();
+  const { c } = useTheme();
   const [req, setReq] = useState<PromptRequest | null>(null);
   const [text, setText] = useState('');
   const open = useCallback((r: PromptRequest) => {
@@ -138,7 +143,7 @@ export function PromptProvider({ children }: { children: ReactNode }) {
                 value={text}
                 onChangeText={setText}
                 placeholder={req.placeholder}
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={c.muted}
                 keyboardType={req.keyboardType ?? 'default'}
                 style={t.input}
               />
@@ -166,7 +171,7 @@ export function usePrompt() {
   return open;
 }
 
-const t = StyleSheet.create({
+const useT = makeStyles((c) => ({
   toast: {
     position: 'absolute',
     left: space.lg,
@@ -177,22 +182,24 @@ const t = StyleSheet.create({
     paddingHorizontal: space.lg,
     elevation: 6,
   },
-  toastText: { color: colors.white, fontSize: font.sm, fontWeight: '600' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(16,35,28,0.45)', justifyContent: 'center', padding: space.lg },
-  sheet: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg },
-  title: { fontSize: font.lg, fontWeight: '800', color: colors.ink, marginBottom: space.xs },
-  message: { fontSize: font.sm, color: colors.muted, marginBottom: space.md, lineHeight: 20 },
+  toastText: { color: c.white, fontSize: font.sm, fontFamily: fonts.semibold },
+  backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center', padding: space.lg },
+  sheet: { backgroundColor: c.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: c.border, padding: space.lg },
+  title: { fontSize: font.lg, fontFamily: fonts.display, color: c.ink, marginBottom: space.xs },
+  message: { fontSize: font.sm, fontFamily: fonts.regular, color: c.muted, marginBottom: space.md, lineHeight: 20 },
   input: {
     minHeight: 48,
     maxHeight: 140,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
+    backgroundColor: c.canvas,
+    fontFamily: fonts.regular,
     borderRadius: radius.md,
     padding: space.md,
     fontSize: font.md,
-    color: colors.ink,
+    color: c.ink,
     textAlignVertical: 'top',
     marginBottom: space.md,
   },
   actions: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
-});
+}));

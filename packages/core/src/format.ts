@@ -123,3 +123,20 @@ export function statusTone(status?: string | null): Tone {
     return 'info';
   return 'neutral';
 }
+
+/** Shift a YYYY-MM-DD date by whole days. */
+export function addDaysISO(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+
+/** Compact naira for stat tiles: ₦1.2m, ₦45.3k. */
+export function formatKoboShort(kobo?: number | null): string {
+  const n = (kobo ?? 0) / 100;
+  const abs = Math.abs(n);
+  if (abs >= 1_000_000) return `₦${(n / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}m`;
+  if (abs >= 10_000) return `₦${(n / 1000).toFixed(abs >= 100_000 ? 0 : 1)}k`;
+  return formatKobo(kobo);
+}

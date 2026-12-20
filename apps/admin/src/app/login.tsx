@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from '@mealdirect/core';
-import { Button, TextField, colors, font, radius, space, useAuth } from '@mealdirect/ui';
+import { Button, TextField, font, radius, space, useAuth, fonts, makeStyles } from '@mealdirect/ui';
 
 export default function Login() {
+  const s = useSStyles();
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -68,14 +69,14 @@ export default function Login() {
   );
 }
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.primary },
+const useSStyles = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.primary },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: space.xl },
   brand: { alignItems: 'center', marginBottom: space.xl },
   logo: { width: 84, height: 84, borderRadius: 20, marginBottom: space.md },
-  title: { color: colors.white, fontSize: font.xxl, fontWeight: '800' },
+  title: { color: c.white, fontSize: font.xxl, fontFamily: fonts.display },
   subtitle: { color: '#CFE6DC', fontSize: font.md, marginTop: 4 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.xl },
-  error: { color: colors.danger, fontSize: font.sm, marginBottom: space.md },
+  card: { backgroundColor: c.surface, borderRadius: radius.lg, padding: space.xl },
+  error: { color: c.danger, fontSize: font.sm, marginBottom: space.md },
   foot: { color: '#CFE6DC', fontSize: font.xs, textAlign: 'center', marginTop: space.xl, lineHeight: 18 },
-});
+}));

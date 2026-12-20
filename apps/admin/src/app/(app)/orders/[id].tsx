@@ -2,12 +2,13 @@ import { Text } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { formatDate, formatDateTime, formatKobo, titleize } from '@mealdirect/core';
 import { ORDER_STATUSES, type Order } from '@mealdirect/core/admin';
-import { Badge, Button, ButtonRow, Card, KV, Muted, Section, colors, useAction, usePrompt } from '@mealdirect/ui';
+import { Badge, Button, ButtonRow, Card, KV, Muted, Section, useAction, usePrompt, fonts, useTheme } from '@mealdirect/ui';
 import { useAdmin, useAdminApi } from '@/lib/admin';
 import { Detail } from '@/components/Detail';
 import { StatusPicker } from '@/components/StatusPicker';
 
 export default function OrderDetail() {
+  const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useAdminApi();
   const { can, campusName } = useAdmin();
@@ -30,7 +31,7 @@ export default function OrderDetail() {
       {(o) => (
         <>
           <Card>
-            <Text style={{ fontSize: 22, fontWeight: '800', color: colors.ink }}>#{o.orderNumber}</Text>
+            <Text style={{ fontSize: 22, fontFamily: fonts.display, color: c.ink }}>#{o.orderNumber}</Text>
             <Muted style={{ marginBottom: 8 }}>{o.vendorDisplayName}</Muted>
             <Badge status={o.orderStatus} />
           </Card>

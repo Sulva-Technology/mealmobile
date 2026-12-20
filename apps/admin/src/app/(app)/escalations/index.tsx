@@ -1,17 +1,18 @@
-import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { timeAgo, titleize } from '@mealdirect/core';
 import { ESCALATION_STATUSES, type EscalationListItem } from '@mealdirect/core/admin';
-import { Row, space } from '@mealdirect/ui';
+import { Row } from '@mealdirect/ui';
 import { useAdmin, useAdminApi } from '@/lib/admin';
 import { FilteredList } from '@/components/FilteredList';
 import { CampusPicker } from '@/components/CampusPicker';
+import { ListPage } from '@/components/Detail';
 
 export default function Escalations() {
   const api = useAdminApi();
   const router = useRouter();
   const { scopeCampusId, campusName } = useAdmin();
   return (
+    <ListPage title="Escalations">
     <FilteredList<EscalationListItem>
       baseKey="escalations"
       fetch={(q) => api.getEscalations(q)}
@@ -19,11 +20,7 @@ export default function Escalations() {
       statuses={ESCALATION_STATUSES}
       emptyText="No escalations. All clear."
       keyExtractor={(e) => e.id}
-      top={
-        <View style={{ paddingHorizontal: space.lg }}>
-          <CampusPicker />
-        </View>
-      }
+      filters={<CampusPicker />}
       renderItem={(e) => (
         <Row
           title={titleize(e.category)}
@@ -34,5 +31,6 @@ export default function Escalations() {
         />
       )}
     />
+    </ListPage>
   );
 }

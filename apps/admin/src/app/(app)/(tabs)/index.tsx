@@ -1,16 +1,37 @@
-import { View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { formatKobo, formatDate, todayISO, titleize } from '@mealdirect/core';
-import { Card, ErrorView, KV, Loading, Muted, Row, Screen, Section, Stat, Badge } from '@mealdirect/ui';
+import { formatKobo, titleize, todayISO } from '@mealdirect/core';
+import {
+  Badge, Card, ErrorView, FilterBar, KV, ListCard, Loading, Muted, PageHeader, Row, Screen, Section, SelectField, Stat, StatGrid,
+  DateStepper, fonts, font, radius, space, useTheme,
+} from '@mealdirect/ui';
 import { useAdmin, useAdminApi } from '@/lib/admin';
+import { APP_PAGES } from '@/lib/routes';
 import { CampusPicker } from '@/components/CampusPicker';
+import { QUEUES } from '@/lib/constants';
+
+
+const SHORTCUTS = ['/batches', '/escalations', '/map', '/refunds', '/settlements', '/vendors', '/riders', '/analytics'];
+
+function alertText(a: unknown): string {
+  if (typeof a === 'string') return a;
+  if (a && typeof a === 'object') {
+    const o = a as Record<string, unknown>;
+    const msg = o.message ?? o.title ?? o.description;
+    if (typeof msg === 'string') return msg;
+  }
+  return JSON.stringify(a);
+}
 
 export default function Dashboard() {
   const api = useAdminApi();
   const router = useRouter();
+  const { c } = useTheme();
   const { scopeCampusId, session, can, hasAnyRole } = useAdmin();
-  const date = todayISO();
+  const [date, setDate] = useState(todayISO());
+  const [queue, setQueue] = useState('');
 
   const dash = useQuery({
     queryKey: ['dashboard', scopeCampusId, date],
@@ -20,12 +41,13 @@ export default function Dashboard() {
   const health = useQuery({ queryKey: ['health'], queryFn: () => api.getSystemHealth(), enabled: showHealth });
   const showPayments = can('payment.review');
   const queues = useQuery({
-    queryKey: ['payment-queues', 'all'],
-    queryFn: () => api.getPaymentQueues({ limit: 5 }),
+    queryKey: ['payment-queues', queue || 'all'],
+    queryFn: () => api.getPaymentQueues({ queue: queue || undefined, limit: 6 }),
     enabled: showPayments,
   });
 
   const d = dash.data?.data;
+  const shortcuts = SHORTCUTS.map((h) => APP_PAGES.find((p) => p.route === h)).filter((p): p is (typeof APP_PAGES)[number] => !!p && hasAnyRole(p.roles));
   const refresh = () => {
     void dash.refetch();
     if (showHealth) void health.refetch();
@@ -34,10 +56,15 @@ export default function Dashboard() {
 
   return (
     <Screen refreshing={dash.isRefetching} onRefresh={refresh}>
-      <Muted style={{ marginBottom: 8 }}>
-        {formatDate(date)} · Signed in as {titleize(session?.role)}
-      </Muted>
-      <CampusPicker />
+      <PageHeader title="Operations" subtitle={`Live snapshot · ${titleize(session?.role)}`} />
+      <View style={{ marginHorizontal: -space.lg, marginTop: -space.sm, marginBottom: space.sm }}>
+        <FilterBar>
+          <DateStepper value={date} onChange={(v) => setDate(v || todayISO())} />
+        </FilterBar>
+        <FilterBar>
+          <CampusPicker />
+        </FilterBar>
+      </View>
 
       {dash.isLoading ? (
         <Loading />
@@ -45,41 +72,85 @@ export default function Dashboard() {
         <ErrorView error={dash.error} onRetry={() => dash.refetch()} />
       ) : d ? (
         <>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
-            <Stat label="Orders today" value={d.orders.total} />
-            <Stat label="Paid" value={d.orders.paid} tone="success" />
-            <Stat label="Open batches" value={`${d.batches.open}/${d.batches.total}`} tone="info" />
-            <Stat label="Failed payments" value={d.payments.failed} tone={d.payments.failed ? 'danger' : undefined} />
-            <Stat label="Open escalations" value={d.escalations.open} tone={d.escalations.open ? 'warning' : undefined} />
-            <Stat label="Payable" value={formatKobo(d.settlements.payableKobo)} />
-          </View>
-          {d.alerts.length > 0 ? (
-            <Section title="Alerts">
-              <Card>
-                {d.alerts.map((a, i) => (
-                  <Muted key={i}>{typeof a === 'string' ? a : JSON.stringify(a)}</Muted>
-                ))}
-              </Card>
-            </Section>
-          ) : null}
+          <StatGrid>
+            <Stat label="Orders" value={d.orders.total} hint={`${d.orders.paid} paid`} />
+            <Stat label="Batches" value={d.batches.total} hint={`${d.batches.open} open`} tone={d.batches.open ? 'info' : undefined} />
+            <Stat label="Payments" value={d.payments.total} hint={`${d.payments.failed} failed`} tone={d.payments.failed ? 'danger' : undefined} />
+            <Stat label="Open escalations" value={d.escalations.open} hint="needs support" tone={d.escalations.open ? 'warning' : undefined} />
+            <Stat label="Payable" value={formatKobo(d.settlements.payableKobo)} hint="draft + approved" />
+            <Stat label="Service date" value={d.date.slice(5)} hint={d.date} />
+          </StatGrid>
+
+          <Section title="Operational alerts">
+            <Card>
+              {d.alerts.length === 0 ? (
+                <Muted>No active alerts for this date.</Muted>
+              ) : (
+                d.alerts.map((a, i) => (
+                  <Text key={i} style={{ fontFamily: fonts.regular, fontSize: font.sm, color: c.ink, paddingVertical: 4 }}>
+                    • {alertText(a)}
+                  </Text>
+                ))
+              )}
+            </Card>
+          </Section>
         </>
       ) : null}
 
-      {showPayments && (queues.data?.data.length ?? 0) > 0 ? (
-        <Section title="Payment problems">
-          <Card style={{ padding: 0, overflow: 'hidden' }}>
-            {queues.data!.data.map((q) => (
-              <Row
-                key={q.id}
-                title={titleize(q.queue)}
-                subtitle={q.customerName ?? q.customerEmail ?? q.paymentReference}
-                meta={q.suggestedAction}
-                right={formatKobo(q.amountKobo)}
-                status={q.severity}
-                onPress={q.paymentId ? () => router.push(`/payments/${q.paymentId}`) : undefined}
-              />
-            ))}
-          </Card>
+      {shortcuts.length ? (
+        <Section title="Quick access">
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {shortcuts.map((p) => {
+              const Icon = p.icon;
+              return (
+                <Pressable
+                  key={String(p.route)}
+                  onPress={() => router.push(p.route as Href)}
+                  style={({ pressed }) => ({
+                    flexBasis: '23%',
+                    flexGrow: 1,
+                    alignItems: 'center',
+                    gap: 6,
+                    paddingVertical: space.md,
+                    borderRadius: radius.lg,
+                    backgroundColor: pressed ? c.primarySoft : c.surface,
+                    borderWidth: 1,
+                    borderColor: c.border,
+                  })}
+                >
+                  <Icon color={c.primaryText} size={22} />
+                  <Text style={{ fontFamily: fonts.medium, fontSize: font.xs, color: c.ink }} numberOfLines={1}>{p.name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Section>
+      ) : null}
+
+      {showPayments ? (
+        <Section title="Payment problems" right={<SelectField label="Queue" value={queue} options={QUEUES} onChange={setQueue} allLabel="All queues" />}>
+          {queues.isLoading ? (
+            <Loading />
+          ) : (queues.data?.data.length ?? 0) === 0 ? (
+            <Card>
+              <Muted>No issues in this queue.</Muted>
+            </Card>
+          ) : (
+            <ListCard>
+              {queues.data!.data.map((q) => (
+                <Row
+                  key={q.id}
+                  title={q.paymentReference}
+                  subtitle={`${titleize(q.queue)} · ${q.customerName ?? q.customerEmail ?? 'Unknown customer'}`}
+                  meta={q.suggestedAction}
+                  right={formatKobo(q.amountKobo)}
+                  badge={<Badge status={q.severity} tone={q.severity === 'critical' || q.severity === 'high' ? 'danger' : 'warning'} />}
+                  onPress={q.paymentId ? () => router.push(`/payments/${q.paymentId}`) : undefined}
+                />
+              ))}
+              <Row title="Open reconciliation" subtitle="All queues with actions" onPress={() => router.push('/reconciliation')} />
+            </ListCard>
+          )}
         </Section>
       ) : null}
 

@@ -4,11 +4,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { formatDate, formatDateTime, formatKobo, nairaToKobo } from '@mealdirect/core';
 import type { Settlement } from '@mealdirect/core/admin';
-import { Badge, Button, ButtonRow, Card, KV, Muted, Section, colors, useAction, usePrompt } from '@mealdirect/ui';
+import { Badge, Button, ButtonRow, Card, KV, Muted, Section, useAction, usePrompt, fonts, useTheme } from '@mealdirect/ui';
 import { useAdmin, useAdminApi } from '@/lib/admin';
 import { Detail } from '@/components/Detail';
 
 export default function SettlementDetail() {
+  const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useAdminApi();
   const router = useRouter();
@@ -44,7 +45,7 @@ export default function SettlementDetail() {
         return (
           <>
             <Card>
-              <Text style={{ fontSize: 26, fontWeight: '800', color: colors.ink }}>{formatKobo(st.payableKobo)}</Text>
+              <Text style={{ fontSize: 26, fontFamily: fonts.display, color: c.ink }}>{formatKobo(st.payableKobo)}</Text>
               <Muted style={{ marginBottom: 8 }}>
                 {st.vendorId ? 'Vendor' : 'Rider'} · {formatDate(st.settlementDate)} · {campusName(st.campusId)}
               </Muted>
@@ -73,7 +74,7 @@ export default function SettlementDetail() {
                   {account.isLoading ? (
                     <Muted>Loading…</Muted>
                   ) : account.isError ? (
-                    <Muted style={{ color: colors.danger }}>{(account.error as Error).message}</Muted>
+                    <Muted style={{ color: c.danger }}>{(account.error as Error).message}</Muted>
                   ) : bank ? (
                     <>
                       <KV label="Bank" value={bank.bankName} />
