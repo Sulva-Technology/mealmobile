@@ -18,7 +18,13 @@ export default function Referrals() {
     queryKey: ['referral-analytics', campusId, from, to],
     queryFn: () => api.getReferralAnalytics({ campusId: campusId || undefined, from: from || undefined, to: to || undefined, limit: 100 }),
   });
-  const d = q.data?.data;
+  const raw = q.data?.data;
+  const d = raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? {
+        summary: { referrers: 0, referredUsers: 0, payingReferredUsers: 0, paidOrders: 0, totalSpentKobo: 0, ...(raw.summary as Partial<typeof raw.summary> | undefined) },
+        referrers: raw.referrers ?? [],
+      }
+    : undefined;
   return (
     <>
       <Stack.Screen options={{ title: 'Referrals' }} />

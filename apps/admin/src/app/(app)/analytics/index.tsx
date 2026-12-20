@@ -40,7 +40,20 @@ export default function Analytics() {
   const summary = useQuery({ queryKey: ['analytics', params], queryFn: () => api.getAnalytics(params) });
   const insights = useQuery({ queryKey: ['analytics-insights', params], queryFn: () => api.getAnalyticsInsights(params) });
   const a = summary.data?.data ?? {};
-  const d = insights.data?.data;
+  const raw = insights.data?.data;
+  // Normalise so a partial response from the server never crashes the screen.
+  const d = raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? {
+        topItems: raw.topItems ?? [],
+        ordersByHour: raw.ordersByHour ?? [],
+        revenueByDay: raw.revenueByDay ?? [],
+        customers: {
+          totalCustomers: 0, newCustomers: 0, returningCustomers: 0, repeatRate: 0,
+          avgOrderValueKobo: 0, avgSpendPerCustomerKobo: 0, ...(raw.customers as Partial<typeof raw.customers> | undefined),
+          topSpenders: raw.customers?.topSpenders ?? [],
+        },
+      }
+    : undefined;
   const peak = d?.ordersByHour.reduce<AnalyticsHourBucket | null>((m, b) => (!m || b.orders > m.orders ? b : m), null);
 
   return (
