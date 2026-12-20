@@ -9,6 +9,10 @@
   "scripts": {
     "admin": "npm --workspace @mealdirect/admin run start",
     "admin:apk": "npm --workspace @mealdirect/admin run apk",
+    "vendor": "npm --workspace @mealdirect/vendor run start",
+    "vendor:apk": "npm --workspace @mealdirect/vendor run apk",
+    "rider": "npm --workspace @mealdirect/rider run start",
+    "rider:apk": "npm --workspace @mealdirect/rider run apk",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }
 }

@@ -12,6 +12,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./admin": "./src/admin/index.ts"
+    "./admin": "./src/admin/index.ts",
+    "./vendor": "./src/vendor/index.ts",
+    "./rider": "./src/rider/index.ts"
   }
 }

@@ -24,6 +24,13 @@ type AuthCtx = {
   http: HttpClient;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  /**
+   * Take the tokens from a signup or accept-invite response. Returns false when
+   * the response carries no session (the email must be confirmed first).
+   */
+  adoptSession: (data: AuthTokensResponse, email: string) => Promise<boolean>;
+  /** Force a token refresh, e.g. after onboarding adds a vendor or rider claim. */
+  refreshNow: () => Promise<boolean>;
 };
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -149,6 +156,22 @@ export function AuthProvider({
     [http, role, persist, k.user],
   );
 
+  const adoptSession = useCallback(
+    async (data: AuthTokensResponse, email: string) => {
+      const pair = toTokenPair(data);
+      if (!pair) return false;
+      await persist(pair);
+      const u: StoredUser | null = data.user ? { id: data.user.id, email: data.user.email ?? email.trim() } : null;
+      if (u) await SecureStore.setItemAsync(k.user, JSON.stringify(u));
+      setUser(u);
+      setStatus('signedIn');
+      return true;
+    },
+    [persist, k.user],
+  );
+
+  const refreshNow = useCallback(async () => (await http.refresh()) === 'ok', [http]);
+
   const logout = useCallback(async () => {
     try {
       if (tokensRef.current) await http.request('/auth/logout', { method: 'POST' });
@@ -161,6 +184,9 @@ export function AuthProvider({
     onSignedOutRef.current?.();
   }, [http, persist]);
 
-  const value = useMemo<AuthCtx>(() => ({ status, user, http, login, logout }), [status, user, http, login, logout]);
+  const value = useMemo<AuthCtx>(
+    () => ({ status, user, http, login, logout, adoptSession, refreshNow }),
+    [status, user, http, login, logout, adoptSession, refreshNow],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
