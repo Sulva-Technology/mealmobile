@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -391,6 +392,35 @@ export function DateField({
   );
 }
 
+/** HH:MM time picker (opens the phone's clock). */
+export function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (hhmm: string) => void }) {
+  const s = useStyles();
+  const { c } = useTheme();
+  const open = () => {
+    const [h, m] = (value || '12:00').split(':').map(Number);
+    const d = new Date();
+    d.setHours(h || 0, m || 0, 0, 0);
+    DateTimePickerAndroid.open({
+      value: d,
+      mode: 'time',
+      is24Hour: true,
+      onValueChange: (_e, t) => t && onChange(`${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`),
+    });
+  };
+  return (
+    <View style={{ marginBottom: space.md }}>
+      <Text style={s.inputLabel}>{label}</Text>
+      {Platform.OS === 'android' ? (
+        <Pressable onPress={open} style={[s.input, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: font.md, color: c.ink }}>{value || 'Pick a time'}</Text>
+        </Pressable>
+      ) : (
+        <TextInput value={value} onChangeText={onChange} placeholder="HH:MM" placeholderTextColor={c.muted} style={s.input} />
+      )}
+    </View>
+  );
+}
+
 /** Date pill with previous/next day arrows, for day-by-day screens. */
 export function DateStepper({ value, onChange, clearable }: { value: string; onChange: (iso: string) => void; clearable?: boolean }) {
   const s = useStyles();
@@ -478,6 +508,39 @@ export function SelectField({
         </Pressable>
       </Modal>
     </>
+  );
+}
+
+/** Bottom sheet for forms (the web's Modal). */
+export function Sheet({
+  visible,
+  onClose,
+  title,
+  children,
+  footer,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  const s = useStyles();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <Pressable style={s.backdrop} onPress={onClose}>
+          <Pressable style={[s.sheet, { maxHeight: '90%' }]} onPress={() => {}}>
+            <View style={s.sheetHandle} />
+            <Heading size="lg" style={{ marginBottom: space.md }}>{title}</Heading>
+            <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }}>
+              {children}
+            </ScrollView>
+            {footer ? <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>{footer}</View> : null}
+          </Pressable>
+        </Pressable>
+      </KeyboardAvoidingView>
+    </Modal>
   );
 }
 
