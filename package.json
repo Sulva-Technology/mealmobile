@@ -1,0 +1,14 @@
+{
+  "name": "mealmobile",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "admin": "npm --workspace @mealdirect/admin run start",
+    "admin:apk": "npm --workspace @mealdirect/admin run apk",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}
