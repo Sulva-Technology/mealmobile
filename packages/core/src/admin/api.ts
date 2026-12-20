@@ -23,6 +23,41 @@ import type {
 } from './types';
 import { qs, type HttpClient, type Query, type ReqOpts } from '../http';
 
+
+/**
+ * Query params each admin list endpoint accepts. The backend validates with
+ * forbidNonWhitelisted, so an unknown param fails the whole request with a
+ * 400. Taken from the backend DTOs; anything else is dropped before sending.
+ */
+const ALLOWED: Record<string, readonly string[]> = {
+  orders: ['cursor', 'limit', 'campusId', 'status', 'vendorId', 'slotId', 'date', 'search', 'view'],
+  payments: ['cursor', 'limit', 'status', 'vendorId', 'customerId', 'reference', 'dateFrom', 'dateTo', 'campusId'],
+  paymentQueues: ['queue', 'cursor', 'limit'],
+  refunds: ['cursor', 'limit', 'status', 'campusId'],
+  webhooks: ['cursor', 'limit', 'status'],
+  batches: ['cursor', 'limit', 'campusId', 'date', 'status', 'vendorId', 'zoneId'],
+  batchChat: ['cursor', 'limit', 'vendorId'],
+  people: ['cursor', 'limit', 'campusId', 'search', 'status'],
+  inventory: ['campusId', 'date', 'slotId', 'vendorId', 'state'],
+  escalations: ['cursor', 'limit', 'campusId', 'status', 'category', 'assignee'],
+  settlements: ['cursor', 'limit', 'campusId', 'date', 'status', 'beneficiaryType'],
+  payouts: ['status', 'cursor', 'limit'],
+  page: ['cursor', 'limit'],
+  reviews: ['cursor', 'limit', 'campusId', 'status', 'rating', 'vendorId'],
+  analytics: ['campusId', 'dateFrom', 'dateTo', 'granularity'],
+  referrals: ['campusId', 'from', 'to', 'limit'],
+  auditLogs: ['cursor', 'limit', 'campusId', 'actorId', 'action', 'entityType', 'entityId', 'requestId'],
+  dashboard: ['campusId', 'date'],
+};
+
+function qsFor(kind: keyof typeof ALLOWED, q?: Query): string {
+  if (!q) return '';
+  const keep = ALLOWED[kind];
+  const out: Query = {};
+  for (const k of Object.keys(q)) if (keep.includes(k)) out[k] = q[k];
+  return qs(out);
+}
+
 /**
  * Admin endpoints, mirroring mealadmin/lib/api.ts one-to-one but calling the
  * backend directly with the mobile session's bearer token.
@@ -50,7 +85,7 @@ export function createAdminApi(http: HttpClient) {
 
   // Current-user notifications
   getNotifications: (q?: Query) =>
-    request<ListEnvelope<NotificationRecord>>(`/notifications${qs(q)}`),
+    request<ListEnvelope<NotificationRecord>>(`/notifications${qsFor('page', q)}`),
   markNotificationRead: (id: string) =>
     post(`/notifications/${id}/read`),
   markAllNotificationsRead: () =>
@@ -66,7 +101,7 @@ export function createAdminApi(http: HttpClient) {
 
   // Session & dashboard
   getSession: () => request<ItemEnvelope<AdminSession>>('/admin/session'),
-  getDashboard: (q?: Query) => request<ItemEnvelope<DashboardData>>(`/admin/dashboard${qs(q)}`),
+  getDashboard: (q?: Query) => request<ItemEnvelope<DashboardData>>(`/admin/dashboard${qsFor('dashboard', q)}`),
 
   // Campuses (used for scope selector + name lookups, and campus configuration)
   getCampuses: (q?: Query) => request<ListEnvelope<Campus>>(`/admin/campuses${qs(q)}`),
@@ -109,7 +144,7 @@ export function createAdminApi(http: HttpClient) {
     patch(`/admin/unit-types/${id}`, body) as Promise<ItemEnvelope<UnitType>>,
 
   // Orders
-  getOrders: (q?: Query) => request<ListEnvelope<OrderListItem>>(`/admin/orders${qs(q)}`),
+  getOrders: (q?: Query) => request<ListEnvelope<OrderListItem>>(`/admin/orders${qsFor('orders', q)}`),
   getOrder: (id: string) => request<ItemEnvelope<Order>>(`/admin/orders/${id}`),
   addOrderNote: (id: string, body: { note: string }) =>
     post(`/admin/orders/${id}/notes`, body),
@@ -121,7 +156,7 @@ export function createAdminApi(http: HttpClient) {
     post(`/admin/orders/${id}/status-transition`, { status, reason }),
 
   // Payments / reconciliation
-  getPayments: (q?: Query) => request<ListEnvelope<PaymentListItem>>(`/admin/payments${qs(q)}`),
+  getPayments: (q?: Query) => request<ListEnvelope<PaymentListItem>>(`/admin/payments${qsFor('payments', q)}`),
   getPayment: (id: string) => request<ItemEnvelope<PaymentDetail>>(`/admin/payments/${id}`),
   verifyPayment: (id: string) => post(`/admin/payments/${id}/verify`),
   forcePaymentPaid: (id: string, body: { reason: string }) =>
@@ -137,12 +172,12 @@ export function createAdminApi(http: HttpClient) {
   addPaymentNote: (id: string, body: { note: string }) =>
     post(`/admin/payments/${id}/notes`, body),
   getPaymentQueues: (q?: Query) =>
-    request<ListEnvelope<PaymentQueueItem>>(`/admin/payments/problem-queues${qs(q)}`),
+    request<ListEnvelope<PaymentQueueItem>>(`/admin/payments/problem-queues${qsFor('paymentQueues', q)}`),
   markPaymentQueueReviewed: (id: string, body: { note?: string }) =>
     post(`/admin/payments/problem-queues/${id}/review`, body),
 
   // Refunds
-  getRefunds: (q?: Query) => request<ListEnvelope<RefundListItem>>(`/admin/refunds${qs(q)}`),
+  getRefunds: (q?: Query) => request<ListEnvelope<RefundListItem>>(`/admin/refunds${qsFor('refunds', q)}`),
   getRefund: (id: string) => request<ItemEnvelope<RefundDetail>>(`/admin/refunds/${id}`),
   approveRefund: (id: string, body: { note?: string }) =>
     post(`/admin/refunds/${id}/approve`, body),
@@ -158,17 +193,17 @@ export function createAdminApi(http: HttpClient) {
 
   // Health / webhooks
   getSystemHealth: () => request<ItemEnvelope<SystemHealth>>('/admin/health'),
-  getWebhooks: (q?: Query) => request<ListEnvelope<WebhookEvent>>(`/admin/webhooks${qs(q)}`),
+  getWebhooks: (q?: Query) => request<ListEnvelope<WebhookEvent>>(`/admin/webhooks${qsFor('webhooks', q)}`),
   getWebhook: (id: string) => request<ItemEnvelope<WebhookDetail>>(`/admin/webhooks/${id}`),
   retryWebhook: (id: string) => post(`/admin/webhooks/${id}/retry`),
   markWebhookReviewed: (id: string, body: { note?: string }) =>
     post(`/admin/webhooks/${id}/review`, body),
 
   // Batches
-  getBatches: (q?: Query) => request<ListEnvelope<BatchListItem>>(`/admin/batches${qs(q)}`),
+  getBatches: (q?: Query) => request<ListEnvelope<BatchListItem>>(`/admin/batches${qsFor('batches', q)}`),
   getBatch: (id: string) => request<ItemEnvelope<Batch>>(`/admin/batches/${id}`),
   getBatchChat: (id: string, q?: Query) =>
-    request<ListEnvelope<ChatMessage>>(`/admin/batches/${id}/chat/messages${qs(q)}`),
+    request<ListEnvelope<ChatMessage>>(`/admin/batches/${id}/chat/messages${qsFor('batchChat', q)}`),
   sendBatchChat: (id: string, body: string) =>
     post(`/admin/batches/${id}/chat/messages`, { body }) as Promise<ItemEnvelope<ChatMessage>>,
   closeBatch: (id: string) => post(`/admin/batches/${id}/close`),
@@ -181,7 +216,7 @@ export function createAdminApi(http: HttpClient) {
   cancelBatchAssignment: (id: string) => post(`/admin/batches/${id}/cancel-assignment`),
 
   // Vendors
-  getVendors: (q?: Query) => request<ListEnvelope<VendorListItem>>(`/admin/vendors${qs(q)}`),
+  getVendors: (q?: Query) => request<ListEnvelope<VendorListItem>>(`/admin/vendors${qsFor('people', q)}`),
   getVendor: (id: string) => request<ItemEnvelope<Vendor>>(`/admin/vendors/${id}`),
   createVendor: (body: { campusId: string; legalName: string; displayName: string; slug: string }) =>
     post('/admin/vendors', body),
@@ -216,7 +251,7 @@ export function createAdminApi(http: HttpClient) {
     post(`/admin/vendors/${id}/menu-items/${itemId}/deactivate`) as Promise<ItemEnvelope<MenuItem>>,
 
   // Riders
-  getRiders: (q?: Query) => request<ListEnvelope<RiderListItem>>(`/admin/riders${qs(q)}`),
+  getRiders: (q?: Query) => request<ListEnvelope<RiderListItem>>(`/admin/riders${qsFor('people', q)}`),
   getRider: (id: string) => request<ItemEnvelope<Rider>>(`/admin/riders/${id}`),
   getRiderAssignments: (id: string) =>
     request<ListEnvelope<RiderAssignment>>(`/admin/riders/${id}/assignments`),
@@ -237,14 +272,14 @@ export function createAdminApi(http: HttpClient) {
   activateRider: (id: string) => post(`/admin/riders/${id}/activate`),
 
   // Inventory
-  getInventory: (q?: Query) => request<ListEnvelope<InventoryRow>>(`/admin/inventory${qs(q)}`),
+  getInventory: (q?: Query) => request<ListEnvelope<InventoryRow>>(`/admin/inventory${qsFor('inventory', q)}`),
   adjustInventory: (id: string, body: { delta: number; reason: string }) =>
     post(`/admin/inventory/${id}/adjustments`, body),
   updateInventory: (id: string, body: { quantityTotal: number }) =>
     patch(`/admin/inventory/${id}`, body),
 
   // Escalations
-  getEscalations: (q?: Query) => request<ListEnvelope<EscalationListItem>>(`/admin/escalations${qs(q)}`),
+  getEscalations: (q?: Query) => request<ListEnvelope<EscalationListItem>>(`/admin/escalations${qsFor('escalations', q)}`),
   getEscalation: (id: string) => request<ItemEnvelope<Escalation>>(`/admin/escalations/${id}`),
   assignEscalation: (id: string, adminUserId: string) =>
     post(`/admin/escalations/${id}/assign`, { adminUserId }),
@@ -254,7 +289,7 @@ export function createAdminApi(http: HttpClient) {
   refundEscalation: (id: string) => post(`/admin/escalations/${id}/refunds`),
 
   // Settlements
-  getSettlements: (q?: Query) => request<ListEnvelope<SettlementListItem>>(`/admin/settlements${qs(q)}`),
+  getSettlements: (q?: Query) => request<ListEnvelope<SettlementListItem>>(`/admin/settlements${qsFor('settlements', q)}`),
   getSettlement: (id: string) => request<ItemEnvelope<Settlement>>(`/admin/settlements/${id}`),
   previewSettlement: (body: { beneficiaryType: BeneficiaryType; beneficiaryId: string; settlementDate: string }) =>
     post('/admin/settlements/preview', body),
@@ -272,7 +307,7 @@ export function createAdminApi(http: HttpClient) {
 
   // Payouts (v2 automation)
   getPayoutTransfers: (q?: Query) =>
-    request<ListEnvelope<PayoutTransferListItem>>(`/admin/payout-transfers${qs(q)}`),
+    request<ListEnvelope<PayoutTransferListItem>>(`/admin/payout-transfers${qsFor('payouts', q)}`),
   getPayoutTransfer: (id: string) =>
     request<ItemEnvelope<PayoutTransferListItem>>(`/admin/payout-transfers/${id}`),
   reviewVendorPayoutAccount: (vendorId: string, body: { status: PayoutReviewStatus; failureReason?: string }) =>
@@ -281,9 +316,9 @@ export function createAdminApi(http: HttpClient) {
     patch(`/admin/payout-accounts/rider/${riderId}/review`, body),
 
   // Wallet oversight (v2)
-  getWallets: (q?: Query) => request<ListEnvelope<AdminWallet>>(`/admin/wallets${qs(q)}`),
+  getWallets: (q?: Query) => request<ListEnvelope<AdminWallet>>(`/admin/wallets${qsFor('page', q)}`),
   getWalletLedger: (walletId: string, q?: Query) =>
-    request<ListEnvelope<AdminWalletLedgerEntry>>(`/admin/wallets/${walletId}/ledger${qs(q)}`),
+    request<ListEnvelope<AdminWalletLedgerEntry>>(`/admin/wallets/${walletId}/ledger${qsFor('page', q)}`),
   adjustWallet: (walletId: string, body: { amountKobo: number; reason: string }) =>
     post(`/admin/wallets/${walletId}/adjust`, body),
   freezeWallet: (walletId: string, body: { frozen: boolean; reason?: string }) =>
@@ -305,12 +340,12 @@ export function createAdminApi(http: HttpClient) {
     patch('/admin/settings', body),
 
   // Reviews
-  getReviews: (q?: Query) => request<ListEnvelope<Review>>(`/admin/reviews${qs(q)}`),
+  getReviews: (q?: Query) => request<ListEnvelope<Review>>(`/admin/reviews${qsFor('reviews', q)}`),
   moderateReview: (id: string, status: 'approved' | 'pending' | 'rejected') =>
     post(`/admin/reviews/${id}/moderate`, { status }),
 
   // Users
-  getUsers: (q?: Query) => request<ListEnvelope<UserRecord>>(`/admin/users${qs(q)}`),
+  getUsers: (q?: Query) => request<ListEnvelope<UserRecord>>(`/admin/users${qsFor('people', q)}`),
   getUser: (id: string) => request<ItemEnvelope<UserRecord>>(`/admin/users/${id}`),
   addUserNote: (id: string, body: { note: string }) =>
     post(`/admin/users/${id}/notes`, body),
@@ -338,10 +373,10 @@ export function createAdminApi(http: HttpClient) {
   activateAdminMembership: (id: string) => post(`/admin/admin-memberships/${id}/activate`),
 
   // Analytics & audit
-  getAnalytics: (q?: Query) => request<ItemEnvelope<AnalyticsData>>(`/admin/analytics${qs(q)}`),
-  getAnalyticsInsights: (q?: Query) => request<ItemEnvelope<AnalyticsInsights>>(`/admin/analytics/insights${qs(q)}`),
-  getReferralAnalytics: (q?: Query) => request<ItemEnvelope<ReferralAnalytics>>(`/admin/referrals/analytics${qs(q)}`),
-  getAuditLogs: (q?: Query) => request<ListEnvelope<AuditLog>>(`/admin/audit-logs${qs(q)}`),
+  getAnalytics: (q?: Query) => request<ItemEnvelope<AnalyticsData>>(`/admin/analytics${qsFor('analytics', q)}`),
+  getAnalyticsInsights: (q?: Query) => request<ItemEnvelope<AnalyticsInsights>>(`/admin/analytics/insights${qsFor('analytics', q)}`),
+  getReferralAnalytics: (q?: Query) => request<ItemEnvelope<ReferralAnalytics>>(`/admin/referrals/analytics${qsFor('referrals', q)}`),
+  getAuditLogs: (q?: Query) => request<ListEnvelope<AuditLog>>(`/admin/audit-logs${qsFor('auditLogs', q)}`),
   };
 }
 

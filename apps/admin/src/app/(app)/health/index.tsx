@@ -1,9 +1,10 @@
 import { View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { formatDateTime, timeAgo, titleize } from '@mealdirect/core';
 import type { WebhookEvent } from '@mealdirect/core/admin';
-import { Badge, Card, KV, Row, Section, space, useAction, usePrompt } from '@mealdirect/ui';
-import { useAdmin, useAdminApi } from '@/lib/admin';
+import { Badge, Card, KV, Row, Section, space } from '@mealdirect/ui';
+import { useAdminApi } from '@/lib/admin';
 import { FilteredList } from '@/components/FilteredList';
 import { ListPage } from '@/components/Detail';
 
@@ -11,10 +12,8 @@ const WEBHOOK_STATUSES = ['processed', 'failed', 'pending', 'reviewed'] as const
 
 export default function Health() {
   const api = useAdminApi();
-  const { can } = useAdmin();
-  const prompt = usePrompt();
+  const router = useRouter();
   const health = useQuery({ queryKey: ['health'], queryFn: () => api.getSystemHealth() });
-  const retry = useAction((id: string) => api.retryWebhook(id), { invalidate: [['webhooks'], ['health']], success: 'Webhook retried.' });
   const h = health.data?.data;
 
   return (
@@ -48,11 +47,7 @@ export default function Health() {
             subtitle={w.paymentReference ?? undefined}
             meta={`${timeAgo(w.receivedAt)}${w.retryCount ? ` · ${w.retryCount} retries` : ''}${w.failureReason ? ` · ${w.failureReason}` : ''}`}
             status={w.processingStatus}
-            onPress={
-              can('webhook.retry') && w.processingStatus === 'failed'
-                ? () => prompt({ title: 'Retry this webhook?', noInput: true, confirmLabel: 'Retry', onConfirm: () => retry.run(w.id) })
-                : undefined
-            }
+            onPress={() => router.push(`/health/webhooks/${w.id}`)}
           />
         )}
       />

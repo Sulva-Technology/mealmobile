@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { formatKobo, timeAgo, titleize } from '@mealdirect/core';
-import { PAYMENT_STATUSES, REFUND_STATUSES, type PaymentListItem } from '@mealdirect/core/admin';
-import { Badge, DateField, Row, SelectField } from '@mealdirect/ui';
+import { PAYMENT_STATUSES, type PaymentListItem } from '@mealdirect/core/admin';
+import { Badge, DateField, Row } from '@mealdirect/ui';
 import { useAdmin, useAdminApi } from '@/lib/admin';
 import { FilteredList } from '@/components/FilteredList';
 import { CampusPicker } from '@/components/CampusPicker';
@@ -13,24 +13,15 @@ export default function Payments() {
   const { scopeCampusId } = useAdmin();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [refundStatus, setRefundStatus] = useState('');
-  const [webhook, setWebhook] = useState('');
-  const [review, setReview] = useState('');
 
   return (
     <FilteredList<PaymentListItem>
       baseKey="payments"
-      fetch={(q) => api.getPayments(q)}
-      params={{
-        campusId: scopeCampusId ?? undefined,
-        from: from || undefined,
-        to: to || undefined,
-        refundStatus: refundStatus || undefined,
-        webhookReceived: webhook || undefined,
-        requiresReview: review || undefined,
-      }}
+      // The backend filters payments by exact reference only (no free-text search).
+      fetch={({ search, ...q }) => api.getPayments({ ...q, reference: search })}
+      params={{ campusId: scopeCampusId ?? undefined, dateFrom: from || undefined, dateTo: to || undefined }}
       statuses={PAYMENT_STATUSES}
-      searchPlaceholder="Reference, email or phone…"
+      searchPlaceholder="Payment reference…"
       emptyText="No payments match."
       keyExtractor={(p) => p.id}
       filters={
@@ -38,15 +29,6 @@ export default function Payments() {
           <DateField label="From" value={from} onChange={setFrom} clearable emptyLabel="any" />
           <DateField label="To" value={to} onChange={setTo} clearable emptyLabel="any" />
           <CampusPicker />
-          <SelectField label="Refund" value={refundStatus} options={REFUND_STATUSES} onChange={setRefundStatus} allLabel="Any refund" />
-          <SelectField
-            label="Webhook"
-            value={webhook}
-            options={[{ value: 'true', label: 'Received' }, { value: 'false', label: 'Not received' }]}
-            onChange={setWebhook}
-            allLabel="Any webhook"
-          />
-          <SelectField label="Review" value={review} options={[{ value: 'true', label: 'Needs review' }]} onChange={setReview} allLabel="Any review state" />
         </>
       }
       renderItem={(p) => (

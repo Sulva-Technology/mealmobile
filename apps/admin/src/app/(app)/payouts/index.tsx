@@ -26,7 +26,7 @@ export default function Payouts() {
             meta={timeAgo(p.createdAt)}
             right={formatKobo(p.amountKobo)}
             status={p.status}
-            onPress={() => router.push(`/settlements/${p.settlementId}`)}
+            onPress={() => router.push(`/payouts/${p.id}`)}
           />
         )}
       />
